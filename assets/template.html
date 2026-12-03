@@ -13,12 +13,14 @@
 </head><body>
 <script>
 const TEX = /*TEX*/{};
-const HASH = location.hash.slice(1), MODE = HASH.split("-")[0] || "live", NFR = parseInt(HASH.split("-")[1] || "48", 10);
+const HASH = location.hash.slice(1), HP = HASH.split("-"), MODE = HP[0] || "live", NFR = parseInt(HP[1] || "48", 10);
+// optional view and pitch from cap.py: #still-48-front | -side | -34 | -back, then -<pitch in radians>
+const VIEW_YAW = { front: 0, side: Math.PI / 2, "34": 0.6, back: Math.PI }[HP[2] || "34"], PITCH = HP[3] ? parseFloat(HP[3]) : 0.16;
 const SS = 2;                                    // render at 2x; cap.py scales down -> soft edges without post effects
 const W = 540 * SS, H = 720 * SS;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setClearColor(0xffffff, 1);
-if (MODE === "live") { renderer.domElement.style.width = "540px"; renderer.domElement.style.height = "720px"; }
+if (MODE === "live") { renderer.domElement.style.width = (W / SS) + "px"; renderer.domElement.style.height = (H / SS) + "px"; }
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.add(new THREE.AmbientLight(0xffffff, 1.0));                       // almost flat light: the photo carries the shading
@@ -35,9 +37,21 @@ function placeholderTex() {                      // 32x24 colour blocks + noise,
   return Promise.resolve(c);
 }
 function loadImg(uri) { return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = uri; }); }
-function toTex(img) {                            // low-res texture, linear filter, no mipmaps: soft but not mushy
+// low-res texture, linear filter, no mipmaps: soft but not mushy. Default: ONE copy of the crop, clamped (never tiled).
+// closeSeam = true is only for a full sphere / closed lathe: the crop is mirrored twice around so the seam disappears.
+function toTex(img, closeSeam) {
   const t = new THREE.Texture(img); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
-  t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(2, 1); t.needsUpdate = true; return t;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1, 1);
+  if (closeSeam) { t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(2, 1); }
+  t.needsUpdate = true; return t;
+}
+// A BoxGeometry maps the WHOLE texture onto each of its 6 faces = the same picture 6 times. Give every face its own
+// sub-region of the crop instead (3 columns x 2 rows). For many copies of one small part (fries, petals), also offset
+// each copy's UVs so they do not all show the same pixels.
+function boxUV(g) {
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) { const f = Math.floor(i / 4); uv.setXY(i, (uv.getX(i) + f % 3) / 3, (uv.getY(i) + Math.floor(f / 3)) / 2); }
+  return g;
 }
 const mat = map => new THREE.MeshPhongMaterial({ map, flatShading: true, specular: 0x000000, shininess: 1 });
 const INK = new THREE.MeshBasicMaterial({ color: 0x1c1512, side: THREE.DoubleSide });
@@ -81,17 +95,17 @@ function setView(yaw, pitch, dist) {
 }
 
 (TEX.skin ? loadImg(TEX.skin) : placeholderTex()).then(img => {
-  const root = build(toTex(img));
+  const root = build(toTex(img, true));
   if (MODE === "live") {
     const t0 = performance.now();
-    (function tick() { root.rotation.y = (performance.now() - t0) / 1000 * 0.6; setView(0, 0.16, P.dist); renderer.render(scene, cam); requestAnimationFrame(tick); })();
+    (function tick() { root.rotation.y = (performance.now() - t0) / 1000 * 0.6; setView(0, PITCH, P.dist); renderer.render(scene, cam); requestAnimationFrame(tick); })();
     return;
   }
   const out = [];
   const n = MODE === "gif" ? NFR : 0;
   for (let i = 0; i <= n; i++) {                 // gif: N+1 frames, frame N must equal frame 0 (seamless loop check)
-    root.rotation.y = (n ? i / n : 0) * Math.PI * 2 + (n ? 0 : -0.6);
-    setView(0, 0.16, P.dist); renderer.render(scene, cam); out.push("F" + i + "|" + renderer.domElement.toDataURL("image/png"));
+    root.rotation.y = n ? (i === n ? 0 : i / n * Math.PI * 2) : -VIEW_YAW;   // frame n is set to exactly 0, not 2*PI
+    setView(0, PITCH, P.dist); renderer.render(scene, cam); out.push("F" + i + "|" + renderer.domElement.toDataURL("image/png"));
   }
   const pre = document.createElement("pre"); pre.id = "capout"; pre.textContent = out.join("\n"); document.body.appendChild(pre);
 });

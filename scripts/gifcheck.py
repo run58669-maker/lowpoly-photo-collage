@@ -2,6 +2,7 @@
 
 Usage:
   python -I gifcheck.py model.gif [--bg 255,255,255] [--margin 20]
+  python -I gifcheck.py still.png [--bg 255,255,255] [--margin 20]      (edge margins only, no loop check)
   python -I gifcheck.py wallpaper.png --wall [--bg 251,241,220 | --bggrad 252,244,226:248,235,210] [--top 0.32] [--bottom 0.10] [--side 40]
 
 GIF: prints size, frame count, durations, loop flag, the content height fill range, and the closest the content comes
@@ -61,8 +62,9 @@ def main():
             fills.append((bb[3] - bb[1]) / im.size[1])
             for i, v in enumerate((bb[0], bb[1], im.size[0] - bb[2], im.size[1] - bb[3])):
                 mins[i] = min(mins[i], v)
-        loop = im.info.get("loop")
-        print("gif", im.size, "frames", n, "durations", sorted(d for d in durs if d is not None), "loop", loop)
+        still = (im.format != "GIF")           # a plain PNG/JPG still has no loop flag: only the edge margins are checked
+        loop = 0 if still else im.info.get("loop")
+        print("still" if still else "gif", im.size, "frames", n, "durations", sorted(d for d in durs if d is not None), "loop", loop)
         if fills: print("  height fill %.2f-%.2f" % (min(fills), max(fills)))
         print("  closest to edges (left, top, right, bottom):", mins)
         if min(mins) < a.margin: bad.append("content within %d px of an edge" % a.margin)

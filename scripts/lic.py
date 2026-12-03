@@ -3,8 +3,10 @@
 Usage:
   python -I lic.py "File:Some photo.jpg" "File:Other.jpg" [--json credits.json]
 
-Use the output as the source of truth for the delivery's texture table. If a file is CC BY / CC BY-SA,
-the author and licence MUST be listed in the delivery. If the licence is anything else, do not use the file.
+Use the output as the source of truth for the delivery's texture table.
+  - Public domain / CC0: fine to use.
+  - CC BY / CC BY-SA: usable only if the author and licence are listed in the delivery.
+  - Any other licence (NC, ND, "all rights reserved", unknown, empty): do not use the file.
 """
 import sys, json, re, time, argparse, urllib.request, urllib.parse
 

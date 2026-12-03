@@ -19,5 +19,8 @@ The GIFs in this folder are example outputs. They are not covered by the reposit
 | mandarin-dog.gif | peel, head, stem | [みかん切り抜き](https://commons.wikimedia.org/wiki/File:%E3%81%BF%E3%81%8B%E3%82%93%E5%88%87%E3%82%8A%E6%8A%9C%E3%81%8D.png) | 相太 | CC0 |
 | mandarin-dog.gif | flesh, pith | [Mandarinenkugelkeil](https://commons.wikimedia.org/wiki/File:Mandarinenkugelkeil.jpg) | Rhetos | CC0 |
 | mandarin-dog.gif | leaf | [Citrus Canker (20151109-APHIS-DB-0054)](https://commons.wikimedia.org/wiki/File:Citrus_Canker_(20151109-APHIS-DB-0054).jpg) | USDA | Public domain |
-
+| meal.gif | bun, patty | [NCI Visuals Food Hamburger](https://commons.wikimedia.org/wiki/File:NCI_Visuals_Food_Hamburger.jpg) | Len Rizzi / National Cancer Institute | Public domain |
+| meal.gif | lettuce, cheese, seed colour | [Hamburger (9)](https://commons.wikimedia.org/wiki/File:Hamburger_(9).jpg) | Miansari66 | CC0 |
+| meal.gif | fries | [French Fries](https://commons.wikimedia.org/wiki/File:French_Fries.JPG) | StockSnap | CC0 |
+| meal.gif | paper liner, carton (graded red), tray (graded brown) | [Scattered white paper (Unsplash)](https://commons.wikimedia.org/wiki/File:Scattered_white_paper_(Unsplash).jpg) | Brandi Redd | CC0 |
 Licences are as reported by the Commons API and Poly Haven at download time.

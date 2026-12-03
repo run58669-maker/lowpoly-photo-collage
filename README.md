@@ -6,7 +6,9 @@ A Claude Code skill for making small low-poly objects and mascots textured with 
 |---|---|---|---|
 | ![newspaper](examples/newspaper.gif) | ![pool](examples/pool.gif) | ![space](examples/space.gif) | ![mandarin dog](examples/mandarin-dog.gif) |
 
-Example outputs; texture sources are listed in [examples/CREDITS.md](examples/CREDITS.md).
+![meal](examples/meal.gif)
+
+Example outputs; texture sources are listed in [examples/CREDITS.md](examples/CREDITS.md). The meal was modelled by a different model (GPT) that was given only this repository, as a test of the instructions; objects and scenes are covered in SKILL.md section 3.
 
 **Install.** Copy the `lowpoly-photo-collage` folder into `~/.claude/skills/` (or a project's `.claude/skills/`). Requirements: Python 3 with Pillow, and Google Chrome or Chromium (set `CHROME_PATH` if it is not in a standard place). The page loads three.js from cdnjs, so rendering needs network access once per run.
 
