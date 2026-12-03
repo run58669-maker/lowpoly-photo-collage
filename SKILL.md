@@ -18,7 +18,9 @@ Scripts are in `scripts/`, a runnable starting page is `assets/template.html`. R
   - a whole character: ≈ 800–1200. If it reads only with more, the shape idea is wrong — re-summarise instead of subdividing.
 - **Deform primitives with parameters instead of sculpting.** E.g. a superquadric head: `y' = sign(y)|y|^headPow`, `r' = r^headPow · (1 − headBulge·y')`, then scale `[1.08, 0.864, 1.0]` for a round, slightly wide oval. `headPow` 0.85 flattens the poles without points; `headBulge` 0.13 moves the widest ring below the middle. Expose such numbers in one `P` object and tune them by screenshot.
 - **Textures are real photos, small and soft.** Crop a clean region, shrink it hard, magnify with linear filtering and no mipmaps. Sizes that worked:
-  - large surface (head): 64×100 or 64×36, wrapped with `MirroredRepeatWrapping`, repeat (4, 1) so there is no seam
+  - **One crop covers one whole part, stretched once. Never tile.** Each surface shows a single copy of its photo crop (`ClampToEdgeWrapping`, repeat (1, 1)). A small crop repeated many times turns into a dense grid of identical cells: it reads as a pattern, not as a photo, and looks unpleasant. If a stretched crop looks too smeared, pick a larger crop region from the photo, do not raise the repeat.
+  - The only allowed exception is closing the seam on a full sphere: mirror the crop at most 2 times around (`MirroredRepeatWrapping`, repeat (2, 1)). If you can see the same feature more than twice on any part, it is wrong.
+  - large surface (head): 64×100 or 64×36
   - small parts: 24–40 px (peel 40×46, flesh 40×30, blush 32×32, leaf 24×72, tail 24×22), tiny bits 12×12
   - target 2–4 rendered screen pixels per texel. No explicit blur was needed: the tiny size + linear magnification + 2× supersampling gives the softness. Use `blur` in prep.py only if a crop is still crisp.
   - Even out lighting in the crop (`flatten`) so the photo's own shadows do not fight the model. If you colour-grade (`rgb`), say so in the delivery.
@@ -55,6 +57,9 @@ Scripts are in `scripts/`, a runnable starting page is `assets/template.html`. R
 - At least two rounds of screenshots, each with front, full side (90°) and 3/4 views. Look at them yourself.
 - First-glance test: from the front view alone, would a stranger name the object/animal you intended? If it depends on one detail, say so.
 - View at 100% for faces and contact points (feet on ground, props not floating, ears not intersecting the head or each other); view small (≈440 px wide) for the overall read.
+- Tiling test: on every part, is any photo feature visible more than twice, or is there a regular grid of cells? If yes, the texture is tiled; fix it before anything else.
+- Softness test: the surface should look like one blurry photo wrapped around the shape, with the facets showing through. Crisp repeated detail means the crop is too small for the area or the repeat is above 1.
+- If you cannot take screenshots in your environment, say so plainly and deliver the page as unverified; do not claim the checks passed.
 - List what is still weak before you deliver; do not hide it.
 
 ## 6. Delivery format

@@ -37,7 +37,7 @@ function placeholderTex() {                      // 32x24 colour blocks + noise,
 function loadImg(uri) { return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = uri; }); }
 function toTex(img) {                            // low-res texture, linear filter, no mipmaps: soft but not mushy
   const t = new THREE.Texture(img); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
-  t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(4, 1); t.needsUpdate = true; return t;
+  t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(2, 1); t.needsUpdate = true; return t;
 }
 const mat = map => new THREE.MeshPhongMaterial({ map, flatShading: true, specular: 0x000000, shininess: 1 });
 const INK = new THREE.MeshBasicMaterial({ color: 0x1c1512, side: THREE.DoubleSide });
