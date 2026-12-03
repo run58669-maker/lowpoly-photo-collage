@@ -1,0 +1,99 @@
+<!doctype html>
+<!--
+  Minimal low-poly photo-collage template (three.js r128, single file).
+  - Open it directly: a slowly turning low-poly ball with a tiny face.
+  - scripts/cap.py replaces the TEX placeholder with {"skin": "data:image/png;base64,..."} built by scripts/prep.py.
+    With no TEX the ball uses a procedurally generated colour-block placeholder texture (no photos are bundled).
+  - Hash modes read by scripts/cap.py:  #still  -> 1 frame,  #gif-48 -> 49 frames (the last must equal the first).
+    Frames are written into <pre id="capout"> as "name|dataURI" lines; cap.py reads them via --dump-dom.
+-->
+<html><head><meta charset="utf-8"><title>Low-poly Template</title>
+<style>html,body{margin:0;background:#fff}canvas{display:block}</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head><body>
+<script>
+const TEX = /*TEX*/{};
+const HASH = location.hash.slice(1), MODE = HASH.split("-")[0] || "live", NFR = parseInt(HASH.split("-")[1] || "48", 10);
+const SS = 2;                                    // render at 2x; cap.py scales down -> soft edges without post effects
+const W = 540 * SS, H = 720 * SS;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setClearColor(0xffffff, 1);
+if (MODE === "live") { renderer.domElement.style.width = "540px"; renderer.domElement.style.height = "720px"; }
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.AmbientLight(0xffffff, 1.0));                       // almost flat light: the photo carries the shading
+const sun = new THREE.DirectionalLight(0xffffff, 0.14); sun.position.set(1.2, 2.5, 2.0); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 100);
+
+function placeholderTex() {                      // 32x24 colour blocks + noise, stands in for a cropped photo
+  const c = document.createElement("canvas"); c.width = 32; c.height = 24; const g = c.getContext("2d");
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < 24; y += 4) for (let x = 0; x < 32; x += 4) {
+    const k = 0.85 + 0.3 * rnd(); g.fillStyle = `rgb(${Math.min(255, 228 * k) | 0},${Math.min(255, 150 * k) | 0},${Math.min(255, 70 * k) | 0})`; g.fillRect(x, y, 4, 4);
+  }
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.12 * rnd()})`; g.fillRect(rnd() * 32 | 0, rnd() * 24 | 0, 1, 1); }
+  return Promise.resolve(c);
+}
+function loadImg(uri) { return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = uri; }); }
+function toTex(img) {                            // low-res texture, linear filter, no mipmaps: soft but not mushy
+  const t = new THREE.Texture(img); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
+  t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(4, 1); t.needsUpdate = true; return t;
+}
+const mat = map => new THREE.MeshPhongMaterial({ map, flatShading: true, specular: 0x000000, shininess: 1 });
+const INK = new THREE.MeshBasicMaterial({ color: 0x1c1512, side: THREE.DoubleSide });
+
+// shape parameters: headPow < 1 rounds the poles, headBulge > 0 moves the widest ring downward
+const P = { headS: [1.08, 0.864, 1.0], headPow: 0.85, headBulge: 0.0, eyeX: 0.42, eyeY: -0.10, eyeR: 0.065, ty: 0.0, dist: 8.6 };
+
+function build(map) {
+  const root = new THREE.Group(); scene.add(root);
+  const g = new THREE.SphereGeometry(1, 16, 10);                          // ~300 faces is plenty for a round head
+  const pa = g.attributes.position;
+  for (let i = 0; i < pa.count; i++) {
+    const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), r = Math.hypot(x, z);
+    const y2 = Math.sign(y) * Math.pow(Math.abs(y), P.headPow), r2 = Math.pow(r, P.headPow) * (1 - P.headBulge * y2);
+    const f = r > 1e-6 ? r2 / r : 0; pa.setXYZ(i, x * f, y2, z * f);
+  }
+  g.computeVertexNormals();
+  const head = new THREE.Mesh(g, mat(map)); head.scale.set(...P.headS); root.add(head); head.updateMatrixWorld(true);
+  // face: flat black shapes drawn in a 2D plane, each vertex ray-cast onto the head and lifted a hair along the normal
+  const ray = new THREE.Raycaster(), fwd = new THREE.Vector3(0, 0.18, 1).normalize();
+  const rt = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), fwd).normalize(), up = new THREE.Vector3().crossVectors(fwd, rt);
+  const inv = new THREE.Matrix4().copy(head.matrixWorld).invert();
+  function ink(tris) {
+    const v = [];
+    tris.forEach(([x, y]) => {
+      ray.set(new THREE.Vector3().addScaledVector(rt, x).addScaledVector(up, y).addScaledVector(fwd, 4), fwd.clone().negate());
+      const h = ray.intersectObject(head, false)[0]; const n = h.face.normal.clone().transformDirection(head.matrixWorld);
+      const p = h.point.clone().addScaledVector(n, 0.008).applyMatrix4(inv); v.push(p.x, p.y, p.z);
+    });
+    const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); head.add(new THREE.Mesh(bg, INK));
+  }
+  const ellipse = (cx, cy, rx, ry, n) => { const t = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI;
+    t.push([cx, cy], [cx + rx * Math.cos(a), cy + ry * Math.sin(a)], [cx + rx * Math.cos(b), cy + ry * Math.sin(b)]); } return t; };
+  [-1, 1].forEach(s => ink(ellipse(s * P.eyeX, P.eyeY, P.eyeR * 0.8, P.eyeR, 10)));
+  ink(ellipse(0, -0.2, 0.03, 0.022, 8));
+  return root;
+}
+function setView(yaw, pitch, dist) {
+  cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, P.ty + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+  cam.lookAt(0, P.ty, 0);
+}
+
+(TEX.skin ? loadImg(TEX.skin) : placeholderTex()).then(img => {
+  const root = build(toTex(img));
+  if (MODE === "live") {
+    const t0 = performance.now();
+    (function tick() { root.rotation.y = (performance.now() - t0) / 1000 * 0.6; setView(0, 0.16, P.dist); renderer.render(scene, cam); requestAnimationFrame(tick); })();
+    return;
+  }
+  const out = [];
+  const n = MODE === "gif" ? NFR : 0;
+  for (let i = 0; i <= n; i++) {                 // gif: N+1 frames, frame N must equal frame 0 (seamless loop check)
+    root.rotation.y = (n ? i / n : 0) * Math.PI * 2 + (n ? 0 : -0.6);
+    setView(0, 0.16, P.dist); renderer.render(scene, cam); out.push("F" + i + "|" + renderer.domElement.toDataURL("image/png"));
+  }
+  const pre = document.createElement("pre"); pre.id = "capout"; pre.textContent = out.join("\n"); document.body.appendChild(pre);
+});
+</script>
+</body></html>
