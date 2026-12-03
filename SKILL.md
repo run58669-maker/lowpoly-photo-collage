@@ -52,6 +52,8 @@ Scripts are in `scripts/`, a runnable starting page is `assets/template.html`. R
   - open containers (carton, box, basket): 4–6 hand-placed quads, double-sided, with a dipped front edge so the contents show
   - sticks and bars (fries, pencils): one box each, `boxUV` + per-copy UV offset, varied length and tilt
   - small scattered bits (seeds, sprinkles): ray-cast onto the surface like the face, 15–25 copies at most
+  - glass and other see-through things (cup, bottle, jar, bowl): do not paint them as an opaque coloured solid. Build the contents first as normal opaque meshes. Then one thin lathe shell for the glass: the same Phong material with the photo crop as a faint tint, plus `transparent: true, opacity: 0.35–0.5, depthWrite: false, side: THREE.DoubleSide`, and `mesh.renderOrder` above everything else so it is drawn last. Add a thin opaque ring at the rim so the open edge reads on a light background. Keep it to one transparent shell per object; nested transparent shells sort wrongly. Check that the contents are visible through the wall from the front and the 3/4 view.
+  - contrast with the background: a white or very pale part (cream, vanilla, paper) disappears on the default white background. Tint it slightly, put a darker part behind it, or change the background colour (and pass the same colour to `gifcheck.py --bg`).
   - budgets: the 800–1200 triangle figure above is for a character; a small scene of 3 objects is fine at 600–1500
   - everything that rests on something must touch it: compute contact heights from the geometry, do not eyeball them
   - use a landscape canvas for wide scenes (`--size 720x540`), and raise the camera pitch (0.25–0.5) so the top of a tray or table shows
